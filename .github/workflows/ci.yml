@@ -19,7 +19,30 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
+
       - name: Build for iOS
         run: xcodebuild -scheme VexorPlayer -destination 'generic/platform=iOS' -quiet build
-      - name: Run unit tests
-        run: swift test
+
+      # The package targets iOS only, so the tests must run on an iOS
+      # destination. `swift test` would compile for macOS at a default
+      # deployment target that predates Task/async APIs.
+      - name: Run unit tests on the iOS Simulator
+        run: |
+          set -euo pipefail
+          udid="$(
+            xcrun simctl list devices available --json \
+              | python3 -c 'import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          phones = [d["udid"] for runtime in sorted(devices) for d in devices[runtime]
+                    if d["name"].startswith("iPhone") and d.get("isAvailable", True)]
+          print(phones[0] if phones else "")'
+          )"
+          if [ -z "$udid" ]; then
+            echo "No available iPhone simulator on this runner" >&2
+            xcrun simctl list devices available >&2
+            exit 1
+          fi
+          echo "Testing on simulator $udid"
+          # `-Package` is the scheme Xcode generates for the whole package and
+          # is the only one that includes the test target.
+          xcodebuild test -scheme VexorPlayer-Package -destination "id=$udid" -quiet
