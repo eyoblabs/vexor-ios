@@ -43,4 +43,19 @@ jobs:
             exit 1
           fi
           echo "Testing on simulator $udid"
-          xcodebuild test -scheme VexorPlayer -destination "id=$udid" -quiet
+          set +e
+          xcodebuild test -scheme VexorPlayer -destination "id=$udid" 2>&1 | tee /tmp/xcodebuild.log
+          status="${PIPESTATUS[0]}"
+          set -e
+          if [ "$status" -ne 0 ]; then
+            grep -E "error:|Test Case .* failed" /tmp/xcodebuild.log || true
+            exit "$status"
+          fi
+          # A green test action with no executed tests would be worse than a
+          # failure, so the count is asserted rather than assumed.
+          passed="$(grep -c "Test Case .* passed" /tmp/xcodebuild.log || true)"
+          echo "Executed $passed tests"
+          if [ "$passed" -lt 10 ]; then
+            echo "Expected at least 10 executed tests" >&2
+            exit 1
+          fi
