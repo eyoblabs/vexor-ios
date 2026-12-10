@@ -43,7 +43,4 @@ jobs:
             exit 1
           fi
           echo "Testing on simulator $udid"
-          # `-Package` is the scheme Xcode generates for the whole package and
-          # is the only one that includes the test target.
-          xcodebuild -list
           xcodebuild test -scheme VexorPlayer -destination "id=$udid" -quiet
