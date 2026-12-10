@@ -45,4 +45,5 @@ jobs:
           echo "Testing on simulator $udid"
           # `-Package` is the scheme Xcode generates for the whole package and
           # is the only one that includes the test target.
-          xcodebuild test -scheme VexorPlayer-Package -destination "id=$udid" -quiet
+          xcodebuild -list
+          xcodebuild test -scheme VexorPlayer -destination "id=$udid" -quiet
